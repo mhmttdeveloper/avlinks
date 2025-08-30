@@ -1,0 +1,65 @@
+---
+alwaysApply: true
+---
+# Project Rules — **Always Apply** (başlıklandırılmış ve kesintisiz numaralandırılmış)
+
+# Repo Yapısı & Akış
+
+1. **Monorepo düzeni:** `/apps`, `/packages`, `/infra`, `/docs` yapısını koru.
+2. **Branch modeli:** `main`, `develop`, `feature/*`, `hotfix/*`; `main/develop` protected olsun.
+3. **PR ilkeleri:** Küçük ve tek konu odaklı PR aç; büyük değişikliklerde (DB migration, auth, şema veya >300 satır) **insan onayı** zorunlu.
+4. **Kural değişikliği süreci:** Kural/metodoloji değişiklikleri PR ile ve `docs/cursor-notes/cursor-rules.md` altında takip edilir.
+
+# CI & Commit Disiplini
+
+5. **CI zorunlu:** PR’lar `pnpm install/build/lint/typecheck/test` adımlarından **başarılı** geçmelidir; coverage eşiğini koru.
+6. **Pre-commit & commit biçimi:** `husky + lint-staged` kullan; **Conventional Commits** ve `commitlint` zorunlu.
+
+# TypeScript & Kod Kalitesi
+
+7. **TypeScript standardı:** TS ≥ 5.x, `strict: true`; `any` kullanımından kaçın.
+8. **Lint/format tekliği:** ESLint + `@typescript-eslint` + tek Prettier konfigürasyonu kullan.
+9. **Aşırı uzun dosyalar:** ≈700+ satırlık bileşen/modülleri böl; bakımı kolaylaştır.
+10. **İstisna bayrakları:** `eslint-disable` vb. istisnaları **minimumda** tut; gerekçesini PR açıklamasına yaz.
+
+# Güvenlik, API & Veri
+
+11. **Girdi güvenliği:** Server-side doğrulama (`zod`), girişleri sanitize et; rich-text’i XSS’e karşı temizle.
+12. **Oran sınırlama & CSRF:** Riskli uçlarda IP tabanlı **rate limit**; uygun yerlerde **CSRF** koruması uygula.
+13. **Standart API yanıtı:** Başarılı → `{ ok: true, data }`, Hata → `{ ok: false, error }`.
+14. **Kritik eylem logları:** (userId, action, target, metadata, ip, userAgent, createdAt) alanlarıyla logla.
+15. **Veri minimizasyonu:** Kişisel veri yalnızca gerekli ölçüde; iletişim bilgilerini tercihe bağlı göster.
+
+# Ortam & Sırlar
+
+16. **Ortam değişkenleri:** `.env` **commit edilmez**; `.gitignore`’da olmalı.
+17. **Örnek dosyalar:** Gerekli anahtarlar `.env.example` / `.env.template` ile belgelenir.
+18. **Sırlar (prod):** Prod secret’ları **secret manager**’da; **rotasyon** süreçleri dokümante edilir.
+
+# Mimari & Yetkilendirme
+
+19. **Mimari temel (ORM):** **Prisma** kullan; `prisma/schema.prisma` tek otoritedir (source of truth).
+20. **Kimlik & Yetki:** **NextAuth.js**; backend tarafında RBAC rollerini (VISITOR, MEMBER, AUTHOR, EDITOR, ADMIN) uygula.
+
+# Test & Yayın Kontrol Listesi
+
+21. **Test altyapısı:** **Jest** + **Testing Library**. Yeni özellikte **temel test iskeleti** ekle.
+22. **Yayın öncesi kontrol listesi:** Kayıt/giriş/e-posta doğrulama; rol atama & moderasyon akışı; kanun yükleme/parser; medya upload (WebP/thumbnail dahil); XSS sanitize; yorum/raporlama; URL/SEO başlık-açıklama uyumu (H1→H2→H3).
+
+# UX/UI, SEO & Analitik
+
+23. **Modern UI/UX standartları:** Mobil-first, **WCAG AA** erişilebilirlik, **tutarlı tasarım sistemi** (Tailwind + ShadCN), okunabilir tipografi, yeterli beyaz alan & görsel hiyerarşi, uygun kontrast/renk, net durum/geri bildirimler, **klavye ile gezilebilirlik**, **dark/light** uyumu, anlamlı mikro-etkileşimler ve performans odaklılık.
+24. **SEO temel kuralları:** Temiz URL’ler, anlamlı `<title>` + **meta description**, içerik sayfada gerçekten görünür; **H1→H2→H3** hiyerarşisi; **site haritası** ve **robots.txt** (MVP sonunda).
+25. **Analitik (GA4):** Tek kaynak **GA4**; global tag. İçerik sayfalarında `content_view` olayı ve en az şu parametreler: `content_id`, `content_type (yazi|ictihat|madde)`, `author_id_hash`.
+
+# Dokümantasyon & Geliştirme Ortamı
+
+26. **Dokümantasyon:** Kök `README.md` içinde kurulum/build/test/run adımları ve bu kurallara bağlantı; `docs/technical-decisions.md` ve `docs/cursor-notes/gelistirme-gunlugu.md` güncel tutulur.
+27. **Geliştirme ortamı:** **Docker Compose** ile tekrar üretilebilir yerel ortam.
+
+
+
+
+---
+
+*Son güncelleme: 2024-06-20*

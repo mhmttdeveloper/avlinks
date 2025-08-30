@@ -1,0 +1,104 @@
+---
+alwaysApply: false
+---
+# AvLinks Pending Rules (Manual Bootstrap)
+**Type:** Manual  
+**Scope (Globs):** TBD — dizin yapısı kesinleşince Auto-Attached’a dönüştürülecek  
+**Amaç:** Dizin bağımlılıkları netleşene kadar, kritik proje kurallarını tek dosyada elle (manual) devreye almak.
+
+---
+
+## Routing & Slug Kuralları (beklemede)
+**Neden:** URL yapısını standartlaştırmak; SEO ve paylaşılabilirlik için tutarlılık.  
+**Uygulama Kuralları:**
+- Tüm URL’ler **küçük harf + tire** formatında olmalı.
+- Türkçe karakter sadeleştirmesi: `ş→s, ğ→g, ü→u, ö→o, ç→c, ı→i`.
+- Boşluk/özel karakter temizliği; ardışık tireler tek tireye düşürülür; baş/son tireler kırpılır.
+- **Canonical yönlendirme:** Uygunsuz istekler doğru sluga **301** ile yönlendirilir.
+- Örnek rotaları koru: `/giris`, `/kayit`, `/mevzuat/[law]`, `/mevzuat/[law]/m-[no]`, `/ictihat/[slug]`, `/yazi/[slug]`, `/u/[kullaniciadi]`.
+**Not:** Dizine bağlayınca Globs ≈ `apps/web/**` (veya `src/app/**`).
+
+---
+
+## Medya Yükleme Politikası (beklemede)
+**Neden:** Güvenli, erişilebilir ve performanslı medya yönetimi.  
+**Uygulama Kuralları:**
+- Maksimum dosya boyutu **2 MB**; türler: **JPG/PNG/WEBP**.
+- Kullanıcıdan **alt metin (alt text) zorunlu**. UI’da: yükleme ilerleme çubuğu, küçük önizleme, açık ve anlaşılır hata metinleri.
+- Sunucu tarafında: **MIME + magic-bytes** doğrulaması, **EXIF temizliği**, **WEBP dönüşümü**; **400/800/1200 px** thumbnail üret.
+- Kayıt akışı: dosya → storage → `Media` kaydı (boyut, mime, yol, sahiplik, oluşturma zamanı).
+- Depolama: **Prod = S3 (veya uyumlu)**, **Lokal = MinIO + Docker Compose**.
+- Güvenlik: **Auth + rate-limit** zorunlu; uygunsuz içerik riski varsa temel içerik taraması.
+**Not:** Dizine bağlayınca Globs ≈ `apps/api/**`, `apps/web/**/media*`.
+
+---
+
+## Moderasyon Akışı (beklemede)
+**Neden:** Yorumların güvenli ve yönetilebilir yaşam döngüsü.  
+**Uygulama Kuralları:**
+- Yorum durumları: **BEKLEMEDE → GÖRÜNÜR → GİZLİ**; her geçiş **kim, ne zaman, neden** bilgileriyle loglanır.
+- Temel uygunsuz dil filtresi uygula (merkezî kelime listesi + basit desenler).
+- **Rate-limit:** Kullanıcı başına **dakikada ≤3** yorum.
+- Moderasyon işlemleri (gizle/sil/düzenle) gerekçesiyle kayda alınır.
+**Not:** Dizine bağlayınca Globs ≈ `apps/api/**/comment*`, `apps/web/**/yorum*`.
+
+---
+
+## Prisma & Veri İlkeleri (beklemede)
+**Neden:** Tek doğruluk kaynağı ve güvenli migration süreçleri.  
+**Uygulama Kuralları:**
+- **Şema otoritesi:** `prisma/schema.prisma` tek “source of truth”.
+- Migration akışı: **lokal** `prisma migrate dev --name <ad>`; **prod** `prisma migrate deploy` (review/ onay sonrası).
+- Her migration PR’ında **müşteri senaryosu** ve **rollback planı** bulunur.
+- Seed: `prisma/seed.ts` (gerçek secret içermez); N+1 riskine karşı `include/select` dikkatle kullanılır; gerekirse pagination.
+**Not:** Dizine bağlayınca Globs ≈ `prisma/**`, `apps/api/**/db*`.
+
+---
+
+## Health & Telemetry (beklemede)
+**Neden:** Servis sağlığını ve hataları görünür kılmak.  
+**Uygulama Kuralları:**
+- **`/api/health`** ucu: DB/depodan temel sağlık sinyalleri (ör. Postgres/MinIO) döner.
+- İzleme: **Sentry opsiyonel**; açılırsa ortam değişkenleriyle yapılandır.
+- Kritik hataları, istek bağlamı (ip, userAgent, route) ile logla; **PII minimizasyonu** uygula.
+**Not:** Dizine bağlayınca Globs ≈ `apps/api/**`.
+
+---
+
+## Reklam (Ads) Politikası — RC açılış rehberi (manuel)
+**Durum:** **MVP’de kapalı** (`ADS_ENABLED=false`).  
+**Açılınca Uygulanacak Kurallar:**
+- Sayfa başına **en fazla 3 reklam**; her yerleşimde “**Reklam**” etiketi görünür.
+- **Mobil tam ekran** reklam yok; **giriş, kayıt ve yönetim/düzenleme** sayfalarında reklam **yok**.
+- Yerleşim mantığı ve ölçümleme (GA4/Ads) RC’de netleştirilir.
+**Not:** Dizin bağımsız; istenince ayrı rule dosyasına taşınabilir.
+
+---
+
+## MeiliSearch — RC arama politikası (manuel)
+**Durum:** **MVP’de kapalı**; RC’de etkinleştirilecek.  
+**Hazırlık Kuralları:**
+- Olası index’ler: `publications`, `laws`, `cases`, `users`.
+- Şema ve anahtarlar ortam değişkenlerinden gelir; **retry/failure** yönetimi notları dokümante edilir.
+- Arka plan indeksleme işlerinde **idempotency** ve hata kuyruğu (dead-letter) planı.
+**Not:** Dizin bağımsız; istenince `scripts/meilisearch-setup.ts` ile eşleştirilir.
+
+---
+
+## GA4 Data API Raporları — RC raporlama politikası (manuel)
+**Durum:** **MVP’de kapalı**; RC aşamasında açılacak.  
+**Hazırlık Kuralları:**
+- Yazar/ içerik performansı için GA4 Data API kullanımı; minimum metrikler ve boyutlar belirlenir.
+- Custom Dimension/Metric genişletmeleri (ör. `law_slug`, `article_no`) RC’de eklenebilir.
+- Veri gizliliği: IP anonimleştirme, PII taşımama ilkeleri korunur.
+
+---
+
+### Dönüşüm Planı (Auto-Attached’a Geçiş İçin)
+- **Routing & Slug** → Globs: `apps/web/**` (veya `src/app/**`) → **Type: Auto-Attached**
+- **Medya** → Globs: `apps/api/**`, `apps/web/**/media*` → **Type: Auto-Attached**
+- **Moderasyon** → Globs: `apps/api/**/comment*`, `apps/web/**/yorum*` → **Type: Auto-Attached**
+- **Prisma & Veri** → Globs: `prisma/**`, `apps/api/**/db*` → **Type: Auto-Attached**
+- **Health & Telemetry** → Globs: `apps/api/**` → **Type: Auto-Attached**
+
+> **Kontrol Adımı:** Dizin sabitlendikten sonra her bölüm için küçük bir PR aç, ilgili klasörde örnek bir dosyayı düzenleyip Cursor’un kuralı otomatik iliştirip iliştirmediğini test et. Başarılıysa bu “Manual Bootstrap” dosyasındaki aynı bölümü kapat/taşı.
